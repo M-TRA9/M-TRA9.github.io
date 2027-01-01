@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <title>Coffre d'invocations</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1b3fa6"><meta name="apple-mobile-web-app-title" content="Coffre">
@@ -102,6 +102,7 @@ h3{font-size:15px;color:var(--soft);font-weight:500;margin:20px 0 2px}
 <div id="tabs" role="group" aria-label="Choisir la liste"><button data-v="mine" aria-pressed="true">Mon coffre</button><button data-v="lib" aria-pressed="false">Bibliothèque</button></div>
 <div id="chips" role="group" aria-label="Filtrer"></div>
 <div id="insNote" class="note bad" hidden><span><b>Installe d'abord le coffre.</b> Dans Safari, touche Partager, puis « Sur l'écran d'accueil ». Ouvre-le ensuite avec son icône, et mets tes invocations là-bas. Sinon, l'iPhone peut les effacer.</span></div>
+<div id="ghNote" class="note bad" hidden><span id="ghNoteMsg"></span><button>Voir</button></div>
 <div id="stale" class="note bad" hidden>Le coffre ne répond pas pour le moment. La liste n'est peut-être pas à jour.</div>
 <div id="scanbox" class="note" role="status" hidden><span id="scanmsg"></span><button id="scanstop">Arrêter</button></div>
 <div id="libTop" class="note" hidden><span>Textes connus, avec leur source. Ajoute ceux que tu veux à ton coffre.</span><button id="libAll"></button></div>
@@ -147,6 +148,13 @@ h3{font-size:15px;color:var(--soft);font-weight:500;margin:20px 0 2px}
 <section><h2>Copie de sauvegarde</h2><p><b>Tes invocations sont gardées seulement sur ce téléphone.</b> Si tu le perds, si tu en changes ou si tu effaces cette appli, seule une copie les sauve. Fais-en une souvent et range-la dans iCloud Drive.</p><p class="soft" id="lastB"></p>
 <label for="bPass">Mot de passe de la copie (facultatif)</label><input id="bPass" type="password" autocomplete="off"><p class="soft"><small>Avec un mot de passe, la copie est chiffrée. Si tu l'oublies, cette copie est illisible pour tout le monde.</small></p>
 <label class="check"><input type="checkbox" id="bPh" checked>Mettre aussi les photos du cahier</label><div class="row"><button id="bSave" class="main">Créer la copie</button><button id="bTxt">Version texte à lire</button></div></section>
+<section id="ghSec"><h2>Copie automatique sur GitHub</h2>
+<div id="ghOff"><p>À chaque ajout, une copie part toute seule dans ton dépôt privé. Si le dépôt contient déjà tes invocations, elles arrivent ici tout de suite.</p>
+<p><b>1.</b> <a href="https://github.com/settings/personal-access-tokens/new?name=Coffre&amp;description=Copie+automatique+du+coffre&amp;expires_in=366&amp;contents=write" target="_blank" rel="noopener noreferrer">Crée ta clé sur GitHub</a>. Dans « Repository access », choisis « Only select repositories », puis seulement ton dépôt privé. Touche « Generate token » et copie la clé.</p>
+<p><b>2.</b> Colle-la ici. Ne l'envoie à personne. Elle reste sur ce téléphone.</p>
+<label for="ghRepo">Dépôt privé</label><input id="ghRepo" placeholder="pseudo/nom-du-depot" autocapitalize="none" autocomplete="off" spellcheck="false"><label for="ghKey">Clé GitHub</label><input id="ghKey" type="password" autocomplete="off"><div class="row"><button id="ghGo" class="main">Relier le dépôt</button></div></div>
+<div id="ghOn" hidden><p>Relié à <b id="ghName"></b>. Chaque ajout ou changement part après quelques secondes. Sans internet, il part à la prochaine ouverture avec internet.</p><div class="row"><button id="ghNow" class="main">Envoyer maintenant</button><button id="ghEnd" class="red">Arrêter les envois</button></div><p class="soft" style="margin-top:10px"><small>Si tu chiffres ton coffre, les prochaines copies sont chiffrées aussi. Les anciennes restent lisibles dans l'historique du dépôt.</small></p></div>
+<label for="ghPass">Mot de passe du coffre (seulement si la copie GitHub est chiffrée)</label><input id="ghPass" type="password" autocomplete="off"><p id="ghState" class="soft" role="status" style="margin-top:10px"></p></section>
 <section><h2>Restaurer une copie</h2><p>Ajoute seulement les invocations qui manquent. Rien n'est écrasé. Pour une copie chiffrée, écris d'abord le mot de passe ci-dessus.</p><button id="bLoad">Choisir le fichier</button><input id="bFile" type="file" accept=".json,application/json" hidden></section>
 <section id="encSec"><h2>Chiffrement du coffre</h2>
 <div id="encOff"><p>Le coffre devient illisible sans ton mot de passe, même si quelqu'un fouille le téléphone. Il est demandé à chaque ouverture.</p>
@@ -477,7 +485,7 @@ async function put(id,patch,isNew){
   const cur=items.find(i=>i.id===id);if(!isNew&&!cur)throw{code:'locked'};
   if(lockDoc?.enc){if(!dek)throw{code:'locked'};await inv(id).set(await sealItem({...cur,...patch}))}
   else if(cur)await inv(id).update(patch);else await inv(id).set(patch);
-  const now={...(items.find(i=>i.id===id)||cur),...patch,id};items=[...items.filter(i=>i.id!==id),now];render();
+  const now={...(items.find(i=>i.id===id)||cur),...patch,id};items=[...items.filter(i=>i.id!==id),now];render();veille();
 }
 let seen=new Map(),urls=new Map();
 async function absorb(){
@@ -485,7 +493,7 @@ async function absorb(){
   for(const d of raw){if(!d.e){out.push(d);continue}if(!key)continue;const k=d.id+d.iv;let o=seen.get(k);
     if(!o)try{o=JSON.parse(unutf.decode(await unseal(key,d)));seen.set(k,o)}catch{bad++;continue}
     out.push({...o,id:d.id})}
-  if(my!==turn)return;items=out;broken=bad;render();gate();
+  if(my!==turn)return;items=out;broken=bad;render();gate();veille();
 }
 async function putPhoto(blob){
   if(!lockDoc?.enc)return{id:(await assets.upload(blob)).id,pe:false};
@@ -533,7 +541,7 @@ $('lForm').onsubmit=async e=>{e.preventDefault();const p=$('lPin').value;if(!p)r
   if(good){tries=0;unlocked=true;gate();if(E)finish().catch(()=>{});if(spare){openSet();sm('Coffre ouvert avec la clé de secours. Choisis un nouveau mot de passe ici.');$('np1').scrollIntoView({block:'center'})}}
   else if(E){tries++;$('lErr').textContent=tries>2?'Toujours faux. Essaie ta clé de secours dans cette case. Sans l\'un des deux, personne ne peut ouvrir le coffre.':'Mot de passe faux. Essaie encore.'}else{tries++;$('lErr').textContent=tries>2?'Code faux. ':'Code faux. Essaie encore.'}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();hush()}else if(hiddenAt&&Date.now()-hiddenAt>60000&&(lockDoc?.hash||lockDoc?.enc)&&!scanCtl&&!busy)shut()});
-const saveSet=async o=>{const ref=db.doc('settings/main'),s=await ref.get();await(s.exists?ref.update(o):ref.set(o))};
+const saveSet=async o=>{const ref=db.doc('settings/main'),s=await ref.get();await(s.exists?ref.update(o):ref.set(o));veille()};
 if(!sub)$('encSec').hidden=$('lockSec').hidden=true;
 const two=(a,b)=>{const p=$(a).value;if(p.length<8){sm('Le mot de passe doit avoir au moins 8 caractères.');return}if(p!==$(b).value){sm('Les deux mots de passe sont différents.');return}return p};
 let rkey='';
@@ -583,12 +591,112 @@ $('bFile').onchange=async()=>{const f=$('bFile').files[0];$('bFile').value='';if
   try{o=JSON.parse(await f.text());if(o.app!=='coffre-invocations')throw 0}catch{return sm('Ce fichier n\'est pas une copie du coffre.')}
   if(o.data){if(!$('bPass').value)return sm('Cette copie est chiffrée. Écris son mot de passe, puis choisis-la encore.');
     try{o=JSON.parse(new TextDecoder().decode(await sub.decrypt({name:'AES-GCM',iv:un64(o.iv)},await aes($('bPass').value,un64(o.salt)),un64(o.data))))}catch{return sm('Mot de passe faux, ou fichier abîmé.')}}
+  await remettre(o)};
+async function remettre(o,doux){
   const have=new Set(items.map(x=>x.id)),add=(Array.isArray(o.items)?o.items:[]).filter(x=>x&&/^[\w-]{1,100}$/.test(x.id)&&!have.has(x.id));let n=0;const np=new Map(),P=o.photos&&typeof o.photos==='object'?o.photos:{};let lost=0;
   try{for(const x of add){const d={ok:!!x.ok,created:+x.created||Date.now(),updated:+x.updated||Date.now(),deleted:+x.deleted||null,photo:okPhoto(x.photo)?x.photo:null,pe:!!x.pe,from:['voix','livre'].includes(x.from)?x.from:'photo',lib:typeof x.lib==='string'?x.lib.slice(0,60):null,page:typeof x.page==='string'?x.page.slice(0,100):null,n:Number.isFinite(x.n)?x.n:null,pageTitle:typeof x.pageTitle==='string'?x.pageTitle:'',solo:!!x.solo,fav:!!x.fav,reads:Number.isFinite(x.reads)?Math.max(0,Math.round(x.reads)):0,readAt:Number.isFinite(x.readAt)?x.readAt:null,doubts:(Array.isArray(x.doubts)?x.doubts:[]).map(String)};for(const k in FIELDS)d[k]=String(x[k]??'');
       if(d.photo&&typeof P[d.photo]==='string'){$('sMsg').textContent=`Restauration ${n+1} sur ${add.length}…`;try{if(!np.has(d.photo))np.set(d.photo,await putPhoto(new Blob([un64(P[d.photo])],{type:'image/jpeg'})));const k=np.get(d.photo);d.photo=k.id;d.pe=k.pe}catch{lost++}}
       await put(x.id,d,true);n++}
-    $('bPass').value='';sm(n?`${n} invocation(s) remise(s) au coffre.`+(lost?` ${lost} photo(s) non remise(s).`:''):'Rien ne manquait dans le coffre.')}catch(e){sm(`${n} sur ${add.length} remises. `+why(e))}};
+    if(doux)return n;$('bPass').value='';sm(n?`${n} invocation(s) remise(s) au coffre.`+(lost?` ${lost} photo(s) non remise(s).`:''):'Rien ne manquait dans le coffre.')}catch(e){if(doux)throw e;sm(`${n} sur ${add.length} remises. `+why(e))}}
 document.addEventListener('error',e=>{if(e.target.matches?.('.photo img'))e.target.closest('.photo').outerHTML='<p class="soft">La photo ne se charge pas.</p>'},true);
+
+/* ---------- copie automatique vers le dépôt privé de la personne ---------- */
+const GH='https://api.github.com',DIR='sauvegarde/',IDX=DIR+'coffre.json',LIRE=DIR+'mes-invocations.md';
+let gh=null,tok='',ghRun=false,ghT,ghState='';
+const ghRef=()=>db.doc('local/github');
+const ghSay=(m,bad)=>{ghState=m;$('ghState').textContent=m;$('ghNote').hidden=!bad;$('ghNoteMsg').textContent=bad?m:''};
+const ghErr=(code,msg)=>Object.assign(Error(msg||code),{gh:code});
+async function api(path,opt={}){
+  let r;try{r=await fetch(GH+path,{...opt,cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+tok,...opt.headers},body:opt.json?JSON.stringify(opt.json):undefined,signal:AbortSignal.timeout(90000)})}catch{throw ghErr('net')}
+  if(r.ok)return opt.raw?r.arrayBuffer():r.json();
+  if(r.status===401)throw ghErr('cle');
+  if(r.status===403||r.status===429)throw ghErr(r.headers.get('x-ratelimit-remaining')==='0'||r.headers.get('retry-after')||r.status===429?'attente':'droits');
+  if(r.status===404)throw ghErr('absent');
+  if(r.status===409||r.status===422)throw ghErr('conflit');
+  throw ghErr('net');
+}
+const ghWhy=e=>({net:'Pas encore envoyé : pas de connexion à GitHub. L\'appli réessaiera toute seule.',cle:'GitHub refuse la clé. Elle est fausse ou périmée. Crée une nouvelle clé dans Réglages.',droits:'La clé ne permet pas d\'écrire dans ce dépôt. Il faut « Contents : Read and write ».',absent:'Dépôt introuvable. Vérifie son nom, et que la clé a bien accès à ce dépôt.',public:'Envoi bloqué : ce dépôt est public. Rends-le privé sur GitHub, puis réessaie.',attente:'GitHub demande d\'attendre un peu. L\'appli réessaiera toute seule.',conflit:'GitHub n\'a pas accepté l\'envoi. L\'appli réessaiera.',mdp:'La copie GitHub est chiffrée. Écris son mot de passe dans « Mot de passe du coffre », puis touche « Envoyer maintenant ».',illisible:'Une invocation est illisible ici. Rien n\'est envoyé, pour ne pas abîmer la copie GitHub.',format:'La copie GitHub est abîmée. Rien n\'a été remplacé.'})[e?.gh]||'L\'envoi a échoué. L\'appli réessaiera.';
+const empreinte=async s=>big(await sub.digest('SHA-256',utf.encode(s)));
+const contenu=()=>[...items].sort((a,b)=>a.id<b.id?-1:1);
+const marque=()=>empreinte(JSON.stringify(lockDoc?.enc||0)+JSON.stringify(contenu().map(({reads,readAt,...x})=>Object.fromEntries(Object.entries(x).sort()))));
+async function ghLoad(){gh=(await ghRef().get()).data()||null;if(!gh)return;if(typeof gh.k==='string')tok=gh.k;else if(gh.k?.d&&dek)tok=new TextDecoder().decode(await unseal(dek,gh.k));
+  if(tok&&dek&&typeof gh.k==='string'||tok&&!lockDoc?.enc&&gh.k?.d)await ghKeep({})}
+const ghKeep=async p=>{gh={...gh,...p,k:lockDoc?.enc&&dek?await seal(dek,utf.encode(tok)):tok};await ghRef().set(gh)};
+function ghUI(){$('ghOff').hidden=!!gh;$('ghOn').hidden=!gh;if(gh)$('ghName').textContent=gh.repo}
+/* Le texte lisible directement sur GitHub. */
+const nl=t=>String(t).replace(/[<>&]/g,c=>'&#'+c.charCodeAt(0)+';').replace(/([\\`*_[\]#|])/g,'\\$1').replace(/\n/g,'  \n');
+function lisible(){const L=live().sort((a,b)=>(b.created||0)-(a.created||0));return'# Mes invocations\n\n'+blocks(L).map(G=>{const P=[...new Set(G.filter(x=>okPhoto(x.photo)&&!x.pe).map(x=>x.photo))];return'## '+nl(G.length>1?gName(G):name(G[0]))+'\n\n'+G.map((x,i)=>(G.length>1?`### ${i+1}. ${nl(x.title)}\n\n`:'')+(x.ok?'':'**À relire**\n\n')+(x.ar?`<div dir="rtl" lang="ar">\n\n${nl(x.ar)}\n\n</div>\n\n`:'')+[x.ph,x.fr,x.src&&'Source : '+x.src,x.note&&'Note : '+x.note].filter(Boolean).map(nl).join('\n\n')).join('\n\n')+P.map(p=>`\n\n![Photo du cahier](photos/${p}.jpg)`).join('')}).join('\n\n')+'\n'}
+/* Ouvre la copie distante. Renvoie ses invocations, et la clé si elle est chiffrée. */
+async function ouvrir(o,pass){
+  if(o?.app!=='coffre-invocations')throw ghErr('format');
+  if(!o.box)return{items:Array.isArray(o.items)?o.items:[],key:null};
+  const lit=async k=>JSON.parse(new TextDecoder().decode(await unseal(k,o.box)));
+  if(dek)try{return{items:await lit(dek),key:dek}}catch{}
+  if(pass)for(const[p,w]of[[pass,o.enc?.pw],[cleanKey(pass),o.enc?.rk]])try{const k=await imp(await unwrap(p,w));return{items:await lit(k),key:k}}catch{}
+  throw ghErr('mdp');
+}
+/* Ajoute ici ce qui est sur GitHub et pas ici. N'écrase et n'efface rien. */
+async function reprendre(R,tree,manque,key){
+  const o={app:'coffre-invocations',items:manque.map(x=>({...x})),photos:{}},fait=new Map();
+  for(const x of o.items){if(!okPhoto(x.photo))continue;
+    if(!fait.has(x.photo)){const f=tree.find(t=>t.path===`${DIR}photos/${x.photo}.${x.pe?'txt':'jpg'}`);let b=null;
+      if(f){let u=await api(`${R}/git/blobs/${f.sha}`,{raw:true,headers:{Accept:'application/vnd.github.raw+json'}});if(x.pe)try{const[iv,d]=new TextDecoder().decode(u).split('.');u=await unseal(key,{iv,d})}catch{u=null}if(u){if(lockDoc?.enc)o.photos[x.photo]=big(u);else await window.socle.poser(x.photo,new Blob([u],{type:'image/jpeg'}));b=1}}
+      fait.set(x.photo,b)}
+    if(fait.get(x.photo))x.pe=false}
+  await remettre(o,true);
+}
+async function ghSync(pass){
+  clearTimeout(ghT);if(!gh||locked()||!itemsReady)return;
+  if(ghRun||busy||scanCtl||editing&&$('editor').open&&!pass){ghT=setTimeout(ghSync,5000);return}
+  if(!tok){await ghLoad();if(!tok)return ghSay('Recolle ta clé GitHub dans Réglages pour reprendre les envois.',true)}
+  ghRun=true;let again=0;
+  try{
+    if(broken)throw ghErr('illisible');
+    for(let t=0;;t++)try{await ghOnce(pass);break}catch(e){if(e?.gh!=='conflit'||t>1)throw e}
+    if(await marque()!==gh.fp)again=4000;
+  }catch(e){ghSay(ghWhy(e),!['net','attente','conflit'].includes(e?.gh)||Date.now()-(gh.at||0)>864e5);if(!['cle','droits','absent','public','mdp','illisible','format'].includes(e?.gh))again=60000}
+  finally{ghRun=false}
+  if(again)ghT=setTimeout(ghSync,again);
+}
+async function ghOnce(pass){
+  const R='/repos/'+gh.repo;ghSay('Envoi vers GitHub…');
+  const info=await api(R);if(info.private!==true)throw ghErr('public');
+  const br=encodeURIComponent(info.default_branch||'main'),ref=await api(`${R}/git/ref/heads/${br}`),com=await api(`${R}/git/commits/${ref.object.sha}`);
+  const all=await api(`${R}/git/trees/${com.tree.sha}?recursive=1`);if(all.truncated)throw ghErr('format');const tree=all.tree,old=tree.find(x=>x.path===IDX);
+  if(old&&(old.sha!==gh.sha||!items.length)){
+    let o;try{o=JSON.parse(new TextDecoder().decode(await api(`${R}/git/blobs/${old.sha}`,{raw:true,headers:{Accept:'application/vnd.github.raw+json'}})))}catch(e){throw e?.gh?e:ghErr('format')}
+    const far=await ouvrir(o,pass),have=new Set(items.map(x=>x.id)),manque=far.items.filter(x=>x?.id&&!have.has(x.id));
+    if(manque.length){ghSay(`Reprise de ${manque.length} invocation(s) depuis GitHub…`);await reprendre(R,tree,manque,far.key)}
+    if(manque.some(x=>!items.some(i=>i.id===x.id)))throw ghErr('format');
+  }
+  const fp=await marque(),L=contenu(),files=[],E=lockDoc?.enc;
+  const o={app:'coffre-invocations',v:3,...(E?{enc:E,box:await seal(dek,utf.encode(JSON.stringify(L)))}:{items:L})};
+  if(old&&fp===gh.fp&&old.sha===gh.sha){ghDone();return}
+  const P=[...new Map(L.filter(x=>okPhoto(x.photo)).map(x=>[x.photo,x])).values()].filter(x=>!tree.some(t=>t.path===`${DIR}photos/${x.photo}.${x.pe?'txt':'jpg'}`));
+  for(const[n,x]of P.entries()){ghSay(`Envoi de la photo ${n+1} sur ${P.length}…`);const q=await window.socle.photo(x.photo);if(!q.ok)continue;const b=await api(`${R}/git/blobs`,{method:'POST',json:{content:big(await(await q.blob()).arrayBuffer()),encoding:'base64'}});files.push({path:`${DIR}photos/${x.photo}.${x.pe?'txt':'jpg'}`,mode:'100644',type:'blob',sha:b.sha})}
+  const ib=await api(`${R}/git/blobs`,{method:'POST',json:{content:JSON.stringify(o,null,1),encoding:'utf-8'}});
+  files.push({path:IDX,mode:'100644',type:'blob',sha:ib.sha},{path:LIRE,mode:'100644',type:'blob',content:E?'# Mes invocations\n\nCette copie est chiffrée. Elle s\'ouvre dans l\'appli, avec ton mot de passe ou ta clé de secours.\n':lisible()});
+  const nt=await api(`${R}/git/trees`,{method:'POST',json:{base_tree:com.tree.sha,tree:files}});
+  const nc=await api(`${R}/git/commits`,{method:'POST',json:{message:'Copie automatique du coffre',tree:nt.sha,parents:[ref.object.sha]}});
+  await api(`${R}/git/refs/heads/${br}`,{method:'PATCH',json:{sha:nc.sha,force:false}});
+  await ghKeep({sha:ib.sha,fp,at:Date.now()});ghDone();
+}
+const ghDone=()=>ghSay(`À jour sur GitHub. Dernier envoi : ${new Date(gh.at).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'})}.`);
+/* Appelée après chaque changement : on attend 4 secondes de calme, puis on envoie si le texte a changé. */
+function veille(){if(!gh||ghRun)return;clearTimeout(ghT);ghT=setTimeout(async()=>{if(locked()||!itemsReady)return;if(!tok)await ghLoad();if(await marque()===gh.fp)ghDone();else ghSync()},4000)}
+addEventListener('online',veille);document.addEventListener('visibilitychange',()=>{if(!document.hidden)veille()});
+$('ghGo').onclick=async()=>{
+  const repo=$('ghRepo').value.trim().replace(/^https:\/\/github\.com\//,'').replace(/\/$/,''),k=$('ghKey').value.trim();
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo))return sm('Écris le dépôt comme ceci : pseudo/nom-du-depot.');
+  if(!/^(github_pat_|ghp_)\w{20,}$/.test(k))return sm('La clé commence par « github_pat_ ». Copie-la en entier.');
+  const b=$('ghGo');b.disabled=true;tok=k;const was=gh;
+  try{ghSay('Vérification du dépôt…');const i=await api('/repos/'+repo);if(i.private!==true)throw ghErr('public');if(i.permissions&&!i.permissions.push)throw ghErr('droits');
+    gh={repo};await ghKeep({sha:null,fp:null,at:0});$('ghKey').value='';ghUI();await ghSync($('ghPass').value);$('ghPass').value='';toast(ghState)}
+  catch(e){gh=was;tok='';sm(ghWhy(e));ghSay('')}b.disabled=false};
+$('ghNow').onclick=async()=>{if(!gh)return;if(ghRun)return toast('Un envoi est déjà en cours.');await ghSync($('ghPass').value||undefined);$('ghPass').value='';toast(ghState)};
+$('ghEnd').onclick=async()=>{const b=$('ghEnd');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Appuie encore pour arrêter';return}delete b.dataset.sure;b.textContent='Arrêter les envois';if(ghRun)return sm('Attends la fin de l\'envoi.');clearTimeout(ghT);await ghRef().delete();gh=null;tok='';ghSay('');ghUI();sm('Envois arrêtés. La copie reste sur GitHub. Pense à supprimer la clé sur GitHub.')};
+$('ghNote').querySelector('button').onclick=()=>{openSet();$('ghSec').scrollIntoView({block:'start'})};
+{const m=location.hostname.match(/^([\w-]+)\.github\.io$/);if(m)$('ghRepo').value=m[1]+'/coffre-invocations'}
 
 /* ---------- démarrage ---------- */
 async function boot(d){
@@ -599,6 +707,7 @@ async function boot(d){
   C.use('assets').then(a=>assets=a);C.use('downloads').then(a=>downloads=a);
   C.use('sample').then(async s=>{sample=s;canScan=!!(s&&(await s.limits().catch(()=>null))?.images)});
   db=await C.use('db');if(!db){clearTimeout(late);$('loadmsg').textContent='Le coffre n\'est pas accessible ici. La navigation privée bloque parfois le stockage : ouvre la page dans une fenêtre normale.';return}
+  await ghLoad().catch(()=>{});ghUI();
   const dead=()=>{clearTimeout(late);$('loadmsg').textContent='Le coffre n\'est plus accessible. Ferme la page et rouvre-la.';$('stale').hidden=false};
   db.doc('settings/main').onSnapshot(s=>{lockDoc=s.data();if(!s.metadata.fromCache||lockDoc?.hash||lockDoc?.enc)lockReady=true;if(lockDoc?.enc&&!dek&&!setting)unlocked=false;gate();if(started&&!locked())render()},dead);
   db.collection('invocations').onSnapshot(s=>{raw=s.docs.map(x=>({...x.data(),id:x.id}));if(!s.metadata.fromCache){clearTimeout(late);$('stale').hidden=true;itemsReady=true}else if(raw.length)itemsReady=true;absorb()},dead);

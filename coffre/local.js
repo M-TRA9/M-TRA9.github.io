@@ -21,7 +21,7 @@ const downloads={save:async({filename,data})=>{
   const type=filename.endsWith('.json')?'application/json':'text/plain',file=new File([data],filename,{type});
   if(/iPhone|iPad|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1&&navigator.canShare?.({files:[file]}))try{await navigator.share({files:[file]});return}catch(e){if(e?.name==='AbortError')throw{code:'declined'}}
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}};
-window.socle={use:async n=>n==='db'?base().then(()=>({doc,collection}),()=>null):n==='assets'?assets:n==='downloads'?downloads:null,
+window.socle={poser:async(id,b)=>{const d=await b.arrayBuffer();await tx('photos','readwrite',s=>s.put({d,t:b.type},id))},use:async n=>n==='db'?base().then(()=>({doc,collection}),()=>null):n==='assets'?assets:n==='downloads'?downloads:null,
   photo:async id=>{const v=await tx('photos','readonly',(s,res)=>{const q=s.get(id);q.onsuccess=()=>res(q.result)});if(!v)return{ok:false};const b=new Blob([v.d],{type:v.t});return{ok:true,blob:async()=>b,text:()=>b.text()}}};
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
