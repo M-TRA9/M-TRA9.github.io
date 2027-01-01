@@ -70,6 +70,15 @@ ol.grp{list-style:none;margin:8px 0 0;padding:0}.card ol.grp li{display:flex;gap
 #bGoals{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}#bGoals button{flex:none;min-width:52px;padding:6px 12px}#bGoals [aria-pressed=true]{background:var(--turq);color:#04222a}
 #bead{flex:1;min-height:96px!important;background:linear-gradient(90deg,var(--turq) var(--p,0%),var(--wash) var(--p,0%));font-size:34px;font-weight:700;line-height:1.1;touch-action:manipulation;-webkit-user-select:none;user-select:none}#bead small{display:block;font-weight:500;font-size:14px}
 .mot{border-radius:8px;cursor:pointer}.mot.cache{color:transparent;background:var(--wash);text-shadow:none}
+#beadW{flex:1;display:flex;position:relative}#beadW[hidden]{display:none}#beadV{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:.01;cursor:pointer;touch-action:manipulation}
+#fin{position:fixed;inset:0;z-index:8;background:var(--turq);color:#04222a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center}#fin[hidden]{display:none}#fin b{font-size:84px;line-height:1}#fin p{margin:0;font-size:20px}#fin button{min-width:220px;min-height:56px;background:#fff;color:#04222a}#fin button:disabled{opacity:.5}
+#bBar>#bTop{flex-wrap:wrap}#bBar>#bTop[hidden]{display:none}#bBar>#bTop button{min-height:48px;padding:6px 12px}.mot.rate{outline:2px dashed var(--red);outline-offset:-2px}.mot.dit{background:var(--wash)}
+#bRec{background:var(--bg);padding:4px 0 8px}#bRec p{margin:0 0 6px;font-size:16px;line-height:1.4}#bDict{width:100%;min-height:58px;font-size:20px}
+#jour{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:14px}#jour[hidden]{display:none}#jour .h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}#jour .h b{font-size:17px}
+.ms{display:flex;gap:10px}.ms button{flex:1;min-height:52px}.ms [aria-pressed=true]{background:var(--turq);color:#04222a}
+#jMois{display:flex;align-items:center;justify-content:space-between;gap:8px}#jMois b{font-size:19px}
+#jGrille{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:12px 0}#jGrille span{text-align:center;font-size:14px}#jGrille button{min-height:52px;min-width:0;padding:4px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:16px}#jGrille button:disabled{opacity:.4}#jGrille [aria-pressed=true]{outline:3px solid var(--blue)}
+#jGrille i,.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid var(--turq)}#jGrille i.m,.leg i.m{background:var(--turq)}#jGrille i.s,.leg i.s{background:var(--blue);border-color:var(--blue)}#jGrille i.s0{border-color:var(--blue)}#jGrille .d{display:flex;gap:4px}
 #empty{text-align:center;padding:26px 0}#empty svg{width:170px;height:170px}#empty h2{margin:8px 0 4px}#empty p{max-width:34em;margin:0 auto}
 nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));z-index:2}
 nav div{display:flex;gap:10px;max-width:560px;margin:auto}nav button{flex:1;min-height:50px;padding:8px}
@@ -106,6 +115,7 @@ h3{font-size:15px;color:var(--soft);font-weight:500;margin:20px 0 2px}
 <main class="in">
 <input id="q" type="search" placeholder="Chercher une invocation" aria-label="Chercher une invocation" autocomplete="off">
 <div id="tabs" role="group" aria-label="Choisir la liste"><button data-v="mine" aria-pressed="true">Mon coffre</button><button data-v="lib" aria-pressed="false">Bibliothèque</button></div>
+<section id="jour" aria-label="Mes invocations du jour" hidden></section>
 <div id="chips" role="group" aria-label="Filtrer"></div>
 <div id="insNote" class="note bad" hidden><span><b>Installe d'abord le coffre.</b> Dans Safari, touche Partager, puis « Sur l'écran d'accueil ». Ouvre-le ensuite avec son icône, et mets tes invocations là-bas. Sinon, l'iPhone peut les effacer.</span></div>
 <div id="ghNote" class="note bad" hidden><span id="ghNoteMsg"></span><button>Voir</button></div>
@@ -133,10 +143,12 @@ h3{font-size:15px;color:var(--soft);font-weight:500;margin:20px 0 2px}
 <div class="row"><button id="gCopy">Copier tout</button><button id="gOrg" aria-pressed="false">Changer le nom ou l'ordre</button></div>
 <div id="gName" hidden><label for="g_title">Nom de la page</label><input id="g_title" placeholder="Ex. : mes invocations de la semaine"><div class="row"><button id="gSave" class="main">Enregistrer le nom</button></div></div></div></dialog>
 
-<dialog id="big" aria-labelledby="bT"><div class="top"><button data-close>Retour</button><span id="bPos" class="soft"></span><span><button id="bMinus" aria-label="Réduire le texte">A−</button> <button id="bPlus" aria-label="Agrandir le texte">A+</button></span></div><div class="body"><div id="bModes" role="group" aria-label="Mode"><button data-m="lire">Lire</button><button data-m="chap">Chapelet</button><button data-m="memo">Mémoriser</button></div><div id="bGoals" role="group" aria-label="Nombre à atteindre" hidden></div><h2 id="bT" dir="auto" style="margin:4px 0;font-size:20px"></h2><div id="bAr" class="ar" lang="ar"></div><div id="bMore"></div></div>
-<div id="bBar"><button id="bUndo" hidden>Enlever 1</button><div id="bTop" style="justify-content:center;margin-bottom:8px" hidden></div><div><button id="bPrev" aria-label="Invocation précédente">Avant</button><button id="bRead" class="main"></button><button id="bead" hidden></button><button id="bNext" aria-label="Invocation suivante">Après</button></div></div></dialog>
+<dialog id="big" aria-labelledby="bT"><div class="top"><button data-close>Retour</button><span id="bPos" class="soft"></span><span><button id="bMinus" aria-label="Réduire le texte">A−</button> <button id="bPlus" aria-label="Agrandir le texte">A+</button></span></div><div class="body"><div id="bModes" role="group" aria-label="Mode"><button data-m="lire">Lire</button><button data-m="chap">Chapelet</button><button data-m="memo">Mémoriser</button></div><div id="bGoals" role="group" aria-label="Nombre à atteindre" hidden></div><div id="bRec" hidden><p id="bRecM" role="status"></p><textarea id="bDict" lang="ar" dir="rtl" rows="2" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Récite ici avec le micro du clavier" hidden></textarea></div><h2 id="bT" dir="auto" style="margin:4px 0;font-size:20px"></h2><div id="bAr" class="ar" lang="ar"></div><div id="bMore"></div></div>
+<div id="fin" role="alert" hidden></div><div id="bBar"><button id="bUndo" hidden>Enlever 1</button><div id="bTop" style="justify-content:center;margin-bottom:8px" hidden></div><div><button id="bPrev" aria-label="Invocation précédente">Avant</button><button id="bRead" class="main"></button><span id="beadW" hidden><button id="bead"></button><input id="beadV" type="checkbox" switch tabindex="-1" aria-hidden="true" hidden></span><button id="bNext" aria-label="Invocation suivante">Après</button></div></div></dialog>
 
 <dialog id="check" aria-labelledby="ckH"><div class="top"><button data-close>Retour</button><h2 id="ckH">Arabe et sens</h2><span></span></div><div class="body" id="ckBody" aria-live="polite"></div></dialog>
+
+<dialog id="jours" aria-labelledby="jH"><div class="top"><button data-close>Retour</button><h2 id="jH">Mes jours</h2><span></span></div><div class="body"><div id="jMois"><button id="jAv" aria-label="Mois précédent">Avant</button><b id="jNom"></b><button id="jAp" aria-label="Mois suivant">Après</button></div><div id="jGrille"></div><p class="leg soft"><i class="m"></i> Matin &nbsp; <i class="s"></i> Soir</p><h3 id="jSel"></h3><div id="jMS" class="ms"></div><p id="jBilan" role="status"></p><p class="soft"><small>Touche un jour pour le corriger. Ce suivi est gardé avec tes invocations, et il est dans tes copies de sauvegarde.</small></p></div></dialog>
 
 <dialog id="picker" aria-labelledby="pT"><div class="top"><button data-close>Retour</button><h2 id="pT">Choisir la suite</h2><span></span></div><div class="body" id="pList" style="display:grid;gap:10px"></div></dialog>
 
@@ -187,7 +199,7 @@ const FIELDS={title:'f_title',ar:'f_ar',ph:'f_ph',fr:'f_fr',cat:'f_cat',src:'f_s
 const MOM=['Matin','Soir','Sommeil','Réveil','Maison','Mosquée','Prière','Repas','Voyage','Difficulté','Santé','Famille','Pluie et vent','Pardon','Du Coran','À tout moment'],BASE=MOM;
 const LIB=Array.isArray(window.BIBLIO)?window.BIBLIO:[];let view='mine',libF='Matin';
 let db,sample,assets,downloads,canScan=false,items=[],itemsReady=false,lockDoc,lockReady=false,unlocked=false,filter='',raw=[],dek=null,broken=0,turn=0,busy=false,setting=false,waiting=[],reading=null,editing=null,started=false,hiddenAt=0,scanCtl=null,restore=null;
-const live=()=>items.filter(x=>!x.deleted);
+const live=()=>items.filter(x=>!x.deleted&&x.id!=='suivi');
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g,'').replace(/\u0671/g,'\u0627').replace(/\u0649/g,'\u064a').replace(/\u0629/g,'\u0647').replace(/œ/gi,'oe').replace(/[’'-]/g,' ').toLowerCase();
 /* Tous les mots doivent être là, dans n'importe quel ordre. */
 const found=(q,...t)=>{const h=norm(t.join(' '));return norm(q).split(/\s+/).filter(Boolean).every(w=>h.includes(w))};
@@ -259,32 +271,85 @@ function showBig(){
   $('bPos').textContent=bigL.length>1?`${bigI+1} sur ${bigL.length}`:'';$('bT').textContent=x.title||(bigL.length>1?'Invocation '+(bigI+1):'');
   for(const b of $('bModes').children)b.setAttribute('aria-pressed',b.dataset.m===mode);
   const memo=mode==='memo',txt=x.ar||x.ph||x.fr||'';
-  if(memo){let n=0;$('bAr').innerHTML=esc(txt).replace(/[^\s]+/g,w=>{const i=n++;return`<span class="mot${shown.has(i)?'':' cache'}" data-w="${i}">${w}</span>`});$('bAr').dataset.n=n}else $('bAr').textContent=x.ar||'';
+  if(memo){let n=0;$('bAr').innerHTML=esc(txt).replace(/[^\s]+/g,w=>{const i=n++;return`<span class="mot" data-w="${i}">${w}</span>`});$('bAr').dataset.n=n;peint()}else $('bAr').textContent=x.ar||'';
   $('bAr').hidden=!(memo?txt:x.ar);$('bAr').dir=memo&&!x.ar?'ltr':'rtl';$('bAr').style.fontSize=bigSize+'px';$('bMore').style.fontSize=Math.max(18,Math.round(bigSize*.42))+'px';
   $('bMore').innerHTML=memo?'':[x.ph,x.fr].filter(Boolean).map(t=>`<p class="pre" dir="auto">${esc(t)}</p>`).join('')+(x.sens&&!x.fr?`<p class="pre">${esc(x.sens)}</p><p class="soft"><small>${SENS}</small></p>`:'');
   $('bPrev').hidden=$('bNext').hidden=bigL.length<2;$('bPrev').disabled=!bigI;$('bNext').disabled=bigI>=bigL.length-1;
   const n=sess.get(id)||0;$('bRead').hidden=!!L||mode!=='lire';$('bBar').hidden=!!L&&bigL.length<2&&mode==='lire';$('bUndo').hidden=!!L||!n||mode!=='lire';
-  const chap=mode==='chap';$('bGoals').hidden=$('bead').hidden=!chap;$('bTop').hidden=mode==='lire';
+  const chap=mode==='chap';$('bGoals').hidden=$('beadW').hidden=!chap;$('bTop').hidden=mode==='lire';if(!memo)razRec();
   if(chap){const b=beads[id]??={c:0,g:0},nums=[...new Set([...(x.ar+' '+(x.note||'')).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/^\s*\d+\s*[.:)]/,'').replace(/\d+-\d+/g,'').matchAll(/\d+/g)].map(m=>+m[0]).filter(n=>n>1&&n<=10000))],G=[...new Set([...nums,...(b.g?[b.g]:[]),3,7,33,99,100])];
     if(!b.g)b.g=nums[0]||33;$('bGoals').innerHTML=G.map(g=>`<button data-g="${g}" aria-pressed="${g===b.g}">${g}</button>`).join('')+'<button data-g="">Autre</button>';
-    const fin=b.c>=b.g;$('bead').style.setProperty('--p',Math.min(100,b.c/b.g*100)+'%');$('bead').innerHTML=`${b.c}<small>${fin?'Terminé. Touche pour recommencer':'sur '+b.g+' · touche pour compter'}</small>`;
-    $('bTop').innerHTML=`<button data-t="moins" ${b.c?'':'disabled'}>Enlever 1</button><button data-t="zero" ${b.c?'':'disabled'}>Remettre à 0</button>`}
-  if(memo)$('bTop').innerHTML='<button data-t="un">Montrer un mot</button><button data-t="tout">Montrer tout</button><button data-t="rien">Cacher tout</button>';
+    const fin=b.c>=b.g;$('bead').style.setProperty('--p',Math.min(100,b.c/b.g*100)+'%');$('beadV').hidden=b.c!==b.g-1;$('bead').innerHTML=`${b.c}<small>${fin?'Terminé. Touche pour recommencer':'sur '+b.g+' · touche pour compter'}</small>`;
+    $('bTop').innerHTML=`<button data-t="moins" ${b.c?'':'disabled'}>Enlever 1</button><button data-t="zero" ${b.c?'':'disabled'}>Remettre à 0</button><button data-t="son" aria-pressed="${son}">${son?'Son : oui':'Son : non'}</button>`}
+  if(memo)$('bTop').innerHTML=(x.ar?`<button data-t="mic" class="main" aria-pressed="${!!rec&&rec.btn==='memo'}">${rec&&rec.btn==='memo'?'Arrêter':'Réciter'}</button>`:'')+'<button data-t="un">Montrer un mot</button><button data-t="tout">Montrer tout</button><button data-t="rien">Cacher tout</button>';
   if(!L)$('bRead').innerHTML=`${n?n+' fois maintenant':'J\'ai lu : +1'}<small>${total(x)} fois en tout</small>`;
 }
 function openBig(ids,i=0){bigL=ids;bigI=i;mode='lire';shown.clear();sess=new Map();showBig();$('big').scrollTop=0;open($('big'))}
 const count=d=>{const id=bigL[bigI];if(!id||id.startsWith('lib:'))return;sess.set(id,(sess.get(id)||0)+d);pend.set(id,(pend.get(id)||0)+d);showBig();clearTimeout(ft);ft=setTimeout(flush,1200)};
 $('bRead').onclick=()=>count(1);$('bUndo').onclick=()=>{if(sess.get(bigL[bigI])>0)count(-1)};
 const garde=()=>{try{localStorage.setItem('coffre-chapelet',JSON.stringify(Object.fromEntries(Object.entries(beads).filter(([,b])=>b.c||b.g).slice(-200))))}catch{}};
-$('bModes').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;shown.clear();showBig();$('big').scrollTop=0};
-$('bead').onclick=()=>{const id=bigL[bigI],b=beads[id];if(!b)return;if(b.c>=b.g)b.c=0;else if(++b.c===b.g){navigator.vibrate?.(200);if(id.startsWith('lib:'))toast('Terminé');else{count(1);toast('Terminé. Une lecture de plus est comptée.')}}garde();showBig()};
+$('bModes').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;shown.clear();razRec();showBig();$('big').scrollTop=0};
+$('bead').onclick=()=>{const id=bigL[bigI],b=beads[id];if(!b)return;if(b.c>=b.g)b.c=0;else if(++b.c===b.g){const lib=id.startsWith('lib:');if(!lib)count(1);sonne();finit(b.g,lib)}garde();showBig()};
+/* L'iPhone ne laisse pas une page vibrer. Mais toucher un vrai interrupteur donne une petite vibration : on en pose un, invisible, sur le dernier grain. */
+$('beadV').onclick=e=>{e.stopPropagation();$('bead').onclick()};
+let son=true,ac=null;try{son=localStorage.getItem('coffre-son')!=='non'}catch{}
+function prepare(){if(!son)return;try{ac??=new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{})}catch{}}
+function sonne(){navigator.vibrate?.([250,120,250]);prepare();if(!son||!ac)return;try{const t=ac.currentTime+.03;[659,880,1175].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),d=t+i*.2;o.frequency.value=f;g.gain.setValueAtTime(0,d);g.gain.linearRampToValueAtTime(.5,d+.02);g.gain.exponentialRampToValueAtTime(.001,d+.55);o.connect(g).connect(ac.destination);o.start(d);o.stop(d+.6)})}catch{}}
+$('beadW').addEventListener('pointerup',prepare);
+let finT;function finit(g,lib){const suite=bigI<bigL.length-1;$('fin').innerHTML=`<b>${g}</b><p><strong>Terminé</strong></p>${lib?'':'<p>Une lecture de plus est comptée.</p>'}${suite?'<button data-f="suite" disabled>Invocation suivante</button>':''}<button data-f="re" disabled>Recommencer</button><button data-f="ok" disabled>Fermer</button>`;$('fin').hidden=false;clearTimeout(finT);finT=setTimeout(()=>{for(const b of $('fin').querySelectorAll('button'))b.disabled=false},900)}
+$('fin').onclick=e=>{const a=e.target.closest('button')?.dataset.f,b=beads[bigL[bigI]];if(!a)return;$('fin').hidden=true;if(b)b.c=0;garde();if(a==='suite')step(1);else showBig()};
 $('bGoals').onclick=e=>{const b=e.target.closest('button'),t=beads[bigL[bigI]];if(!b||!t)return;if(!b.dataset.g){$('bGoals').innerHTML='<input type="number" inputmode="numeric" min="1" max="10000" aria-label="Nombre à atteindre" style="width:130px"><button data-g="ok">OK</button>';$('bGoals').firstChild.focus();return}
   const g=b.dataset.g==='ok'?Math.round(+$('bGoals').querySelector('input').value):+b.dataset.g;if(!(g>=1&&g<=10000))return toast('Écris un nombre entre 1 et 10 000.');t.g=g;if(t.c>=g)t.c=0;garde();showBig()};
-$('bTop').onclick=e=>{const a=e.target.closest('button')?.dataset.t,b=beads[bigL[bigI]],n=+$('bAr').dataset.n;if(!a)return;if(a==='moins'&&b){b.c=Math.max(0,b.c-1);garde()}if(a==='zero'&&b){b.c=0;garde()}if(a==='rien')shown.clear();if(a==='tout')for(let i=0;i<n;i++)shown.add(i);if(a==='un')for(let i=0;i<n;i++)if(!shown.has(i)){shown.add(i);break}showBig()};
-$('bAr').onclick=e=>{const w=e.target.closest('.mot');if(!w)return;const i=+w.dataset.w;shown.has(i)?shown.delete(i):shown.add(i);showBig()};
-const step=d=>{const i=bigI+d;if(i<0||i>=bigL.length)return;bigI=i;shown.clear();showBig();$('big').scrollTop=0};$('bPrev').onclick=()=>step(-1);$('bNext').onclick=()=>step(1);
+$('bTop').onclick=e=>{const a=e.target.closest('button')?.dataset.t,b=beads[bigL[bigI]],n=+$('bAr').dataset.n;if(!a)return;if(a==='son'){son=!son;try{localStorage.setItem('coffre-son',son?'oui':'non')}catch{}if(son)sonne()}if(a==='mic')return recite();if(a==='rien')dits=[];if(a==='moins'&&b){b.c=Math.max(0,b.c-1);garde()}if(a==='zero'&&b){b.c=0;garde()}if(a==='rien')shown.clear();if(a==='tout')for(let i=0;i<n;i++)shown.add(i);if(a==='un')for(let i=0;i<n;i++)if(!shown.has(i)){shown.add(i);break}showBig()};
+$('bAr').onclick=e=>{const w=e.target.closest('.mot');if(!w)return;const i=+w.dataset.w;if(shown.has(i))shown.delete(i);else shown.add(i);peint()};
+/* ---------- réciter de mémoire ---------- */
+/* dits = mots entendus. On les aligne sur le texte, sans les voyelles. Le texte enregistré ne change jamais. */
+let dits=[],avant=[],recA={ok:new Set(),rate:new Set(),loin:-1,tot:0};
+function cibles(t){const W=(t||'').match(/\S+/g)||[],C=W.map((w,i)=>({i,k:nu(w)}));
+  /* On ne demande pas de réciter les nombres de fois, ni une consigne courte finie par « : ». */
+  const d=W.findIndex((w,i)=>i&&/[\d٠-٩]/.test(w)&&C.slice(i).every(x=>!x.k||/^(او|مره|مرات|عدد|باي|شيت|بما)$/.test(x.k))),p=W.findIndex((w,i)=>i<9&&/:$/.test(w));
+  return C.filter(x=>x.k&&(d<0||x.i<d)&&(p<0||p>W.length-4||x.i>p))}
+const nue=k=>k.replace(/^(و|ف)?(ال)?(?=..)/,'').replace(/ا/g,'');
+const sonne2=(a,b)=>a===b?2:proche(a,b)>0||(nue(a).length>1&&nue(a)===nue(b))?1.6:0;
+function suis(H,T){const n=H.length,m=T.length,w=m+1,S=new Float32Array((n+1)*w).fill(-1e9),B=new Uint8Array((n+1)*w);S[0]=0;
+  for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){let v=i||j?-1e9:0,b=0;const t=(x,c)=>{if(x>v){v=x;b=c}};
+    if(i)t(S[(i-1)*w+j]-.2,1);if(j)t(S[i*w+j-1]-.4,2);
+    if(i&&j){const q=sonne2(H[i-1],T[j-1].k);if(q)t(S[(i-1)*w+j-1]+q,3);
+      if(j>1&&H[i-1]===T[j-2].k+T[j-1].k)t(S[(i-1)*w+j-2]+3.5,4);
+      if(i>1&&H[i-2]+H[i-1]===T[j-1].k)t(S[(i-2)*w+j-1]+2,5)}
+    S[i*w+j]=v;B[i*w+j]=b}
+  let j=0;for(let k=1;k<=m;k++)if(S[n*w+k]>S[n*w+j])j=k;let i=n,loin=-1;const ok=new Set(),rate=new Set();
+  while(i||j){const b=B[i*w+j];if(!b)break;if(b===1)i--;else if(b===2)rate.add(T[--j].i);else{loin=Math.max(loin,T[j-1].i);ok.add(T[j-1].i);if(b===4)ok.add(T[j-2].i);i-=b===5?2:1;j-=b===4?2:1}}
+  return{ok,rate,loin,tot:m}}
+const motsDe=t=>(t||'').split(/\s+/).map(nu).filter(Boolean);
+function peint(){const x=items.find(i=>i.id===bigL[bigI])||LIB.find(i=>'lib:'+i.id===bigL[bigI]),T=x?.ar?new Set(cibles(x.ar).map(c=>c.i)):null,dire=T?.size>0;for(const e of $('bAr').querySelectorAll('.mot')){const i=+e.dataset.w,ok=recA.ok.has(i),vu=ok||shown.has(i)||dire&&!T.has(i);e.classList.toggle('cache',!vu);e.classList.toggle('dit',ok);e.classList.toggle('rate',recA.rate.has(i)&&!vu)}}
+function entendu(t){const x=items.find(i=>i.id===bigL[bigI])||LIB.find(i=>'lib:'+i.id===bigL[bigI]);if(!x||mode!=='memo')return;dits=motsDe(t);recA=suis([...avant,...dits].slice(-900),cibles(x.ar));peint();bilan();
+  const e=$('bAr').querySelector(`[data-w="${recA.loin}"]`);if(e){const q=e.getBoundingClientRect(),v=window.visualViewport?.height||innerHeight;if(q.bottom>v-150||q.top<($('bRec').getBoundingClientRect().bottom||0))e.scrollIntoView({block:'center'})}}
+function bilan(fin){const{ok,rate,tot}=recA,n=`${ok.size} mots reconnus sur ${tot}.`;if(!ok.size&&!fin)return;
+  $('bRecM').textContent=ok.size>=tot&&tot?`${n} Tu as tout récité.`:rate.size?`${n} En rouge : pas reconnu. Ce n'est pas forcément ta faute, le micro se trompe parfois en arabe. Touche un mot pour le voir.`:fin&&!ok.size?'Je n\'ai reconnu aucun mot. Réessaie, ou touche les mots pour les voir.':fin?`${n} Touche « Réciter » pour continuer.`:n}
+function razRec(){if(rec?.btn==='memo')hush();dits=[];avant=[];recA={ok:new Set(),rate:new Set(),loin:-1,tot:0};$('bRec').hidden=$('bDict').hidden=true;$('bDict').value='';$('bRecM').textContent=''}
+const VOIX=' Ta voix peut passer par le service d\'Apple pour devenir du texte. L\'appli ne garde pas le son.';
+function auClavier(focus){$('bRec').hidden=$('bDict').hidden=false;$('bRecM').textContent='Touche la case, passe au clavier arabe, puis touche le micro du clavier et récite. Les mots s\'affichent au fur et à mesure.'+VOIX;if(focus)$('bDict').focus()}
+$('bDict').oninput=e=>entendu(e.target.value);
+let micNon=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function recite(){
+  if(rec?.btn==='memo'){hush();return}
+  hush();const neuf=()=>{if(recA.tot&&recA.ok.size>=recA.tot||!recA.ok.size){avant=[];dits=[];shown.clear();recA={ok:new Set(),rate:new Set(),loin:-1,tot:0};$('bDict').value=''}else if($('bDict').hidden){avant=[...avant,...dits];dits=[]}};
+  neuf();peint();if(!SR||micNon)return auClavier(true);
+  const r=new SR(),id=bigL[bigI];let parti=false,non=false;r.lang='ar-SA';r.continuous=true;r.interimResults=true;r.btn='memo';
+  const repli=()=>{non=micNon=true;if(rec===r)hush();if($('big').open&&mode==='memo'&&bigL[bigI]===id)auClavier(false)},tm=setTimeout(()=>{if(!parti&&rec===r)repli()},8000);
+  r.done=()=>{clearTimeout(tm);if(rec===r)rec=null;if(!non&&$('big').open&&mode==='memo')bilan(true);bouton()};
+  r.onstart=()=>{parti=true;if(rec===r)$('bRecM').textContent='Je t\'écoute. Récite de mémoire.'+VOIX};
+  r.onresult=e=>{if(rec===r&&bigL[bigI]===id)entendu([...e.results].map(x=>x[0].transcript).join(' '))};
+  r.onerror=e=>{if(rec!==r)return;if(['not-allowed','service-not-allowed','audio-capture','language-not-supported','aborted'].includes(e.error))repli();else if(e.error==='network'){non=true;hush();$('bRecM').textContent='Pas de connexion pour la reconnaissance vocale.'}};
+  r.onend=()=>{if(rec===r)parti?r.done():repli()};
+  rec=r;$('bDict').hidden=true;$('bRec').hidden=false;$('bRecM').textContent='Autorise le micro si l\'iPhone le demande.';bouton();
+  try{r.start()}catch{repli()}
+}
+function bouton(){const b=$('bTop').querySelector('[data-t=mic]');if(b){const on=rec?.btn==='memo';b.textContent=on?'Arrêter':'Réciter';b.setAttribute('aria-pressed',on)}}
+const step=d=>{const i=bigI+d;if(i<0||i>=bigL.length)return;bigI=i;shown.clear();razRec();showBig();$('big').scrollTop=0};$('bPrev').onclick=()=>step(-1);$('bNext').onclick=()=>step(1);
 const setBig=d=>{bigSize=Math.min(120,Math.max(30,bigSize+d));showBig();try{localStorage.setItem('coffre-grand',bigSize)}catch{}};$('bMinus').onclick=()=>setBig(-8);$('bPlus').onclick=()=>setBig(8);
-$('big').addEventListener('close',()=>{flush();render()});document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+$('big').addEventListener('close',()=>{razRec();$('fin').hidden=true;flush();render()});document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 $('rBig').onclick=()=>{if(reading)openBig([reading])};$('gBig').onclick=()=>openBig(group(grp).map(x=>x.id));
 $('rFav').onclick=()=>{const x=items.find(i=>i.id===reading);if(x)toggleFav(group(pageOf(x)).length>1?group(pageOf(x)):[x])};$('gFav').onclick=()=>toggleFav(group(grp));
 
@@ -292,9 +357,9 @@ $('rFav').onclick=()=>{const x=items.find(i=>i.id===reading);if(x)toggleFav(grou
 function render(){
   const lib=view==='lib';
   for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.v===view);
-  $('tabs').hidden=!LIB.length;$('libTop').hidden=$('libFoot').hidden=!lib;document.querySelector('nav').hidden=lib;
+  $('tabs').hidden=!LIB.length;$('jour').hidden=lib||!itemsReady;$('libTop').hidden=$('libFoot').hidden=!lib;document.querySelector('nav').hidden=lib;
   if(lib){$('bakNote').hidden=$('qLib').hidden=true;renderLib();return}
-  const L=live(),todo=L.filter(x=>!x.ok).length,bin=items.length-L.length;
+  const L=live(),todo=L.filter(x=>!x.ok).length,bin=items.filter(x=>x.deleted).length;jourUI();
   const nb=blocks(L).length;$('count').textContent=nb?`${nb} invocation${nb>1?'s':''} au coffre`:'Le coffre est vide';
   const cats=[...new Set(L.map(x=>x.cat).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
   const favs=blocks(L.filter(x=>x.fav)).length,ch=[['','Toutes'],...(favs?[['!fav',`Favorites (${favs})`]]:[]),...(todo?[['!todo',`À relire (${todo})`]]:[]),...cats.map(c=>['c:'+c,c]),...(bin?[['!bin',`Corbeille (${bin})`]]:[])];
@@ -506,13 +571,13 @@ function listen(b){
   if(rec){const same=rec.btn===b;hush();if(same)return}
   const f=$(b.dataset.f),msg=$('v_'+b.dataset.f.slice(2)),label=b.textContent,ar=b.dataset.l==='ar-SA';
   const keyb=()=>{msg.textContent=`Le micro n'est pas accessible ici. Touche le champ, passe au clavier ${ar?'arabe':'français'}, puis touche le micro du clavier de l'iPhone. Ça écrit pareil. Relis bien avant d'enregistrer.`};
-  if(!SR)return keyb();
+  if(!SR||micNon)return keyb();
   const r=new SR(),base=f.value.trim();let heard='';
   r.lang=b.dataset.l;r.continuous=true;r.interimResults=true;r.btn=b;
   r.done=()=>{b.textContent=label;b.setAttribute('aria-pressed','false');f.readOnly=false;if(rec===r)rec=null;if(msg.textContent==='Je t\'écoute…')msg.textContent=heard?'Terminé. Relis le texte.':'Je n\'ai rien entendu.'};
   r.onresult=e=>{if(rec!==r)return;heard=[...e.results].map(x=>x[0].transcript.trim()).filter(Boolean).join(' ');f.value=[base,heard].filter(Boolean).join(ar?'\n':' ');
     if(heard&&editing){if(!editing.scanned||editing.from!=='photo')$('eHelp').innerHTML=VOICE;if(!editing.scanned){editing.scanned=true;editing.from='voix';$('eHelp').hidden=$('eOkBox').hidden=false}$('f_ok').checked=false}};
-  r.onerror=e=>{if(['not-allowed','service-not-allowed','audio-capture','language-not-supported'].includes(e.error))keyb();else if(e.error==='network')msg.textContent='Pas de connexion pour la reconnaissance vocale.'};
+  r.onerror=e=>{if(['not-allowed','service-not-allowed','audio-capture','language-not-supported'].includes(e.error)||e.error==='aborted'&&rec===r)keyb();else if(e.error==='network')msg.textContent='Pas de connexion pour la reconnaissance vocale.'};
   r.onend=()=>r.done();
   rec=r;msg.textContent='Je t\'écoute…';b.textContent='Arrêter';b.setAttribute('aria-pressed','true');f.readOnly=true;
   try{r.start()}catch{r.done();keyb()}
@@ -603,6 +668,26 @@ async function absorb(){
     out.push({...o,id:d.id})}
   if(my!==turn)return;items=out;broken=bad;render();gate();veille();
 }
+/* ---------- suivi des jours : 1 = matin, 2 = soir, 3 = les deux ---------- */
+const jCle=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-'),jours=()=>items.find(x=>x.id==='suivi')?.j||{};
+let jFile=Promise.resolve(),jVu=new Date(),jJour='';
+const jBoutons=k=>{const v=jours()[k]||0;return[[1,'Matin'],[2,'Soir']].map(([b,t])=>`<button data-j="${k}" data-b="${b}" aria-pressed="${!!(v&b)}">${t}${v&b?' : fait':''}</button>`).join('')};
+const jEcrit=f=>jFile=jFile.catch(()=>{}).then(async()=>{const a=jours(),j=f({...a});if(j)await put('suivi',{j,deleted:null},!items.some(x=>x.id==='suivi'))});
+/* Reprend les jours d'une copie. Un jour déjà noté ici n'est jamais changé. */
+const fusionne=o=>o&&typeof o==='object'?jEcrit(j=>{let n=0;for(const[k,v]of Object.entries(o))if(/^\d{4}-\d\d-\d\d$/.test(k)&&Number.isInteger(v)&&v>=0&&v<4&&!(k in j)){j[k]=v;n++}return n?j:null}):Promise.resolve();
+function jSerie(){const j=jours(),d=new Date();d.setHours(12,0,0,0);let n=0;if(j[jCle(d)]!==3)d.setDate(d.getDate()-1);while(j[jCle(d)]===3){n++;d.setDate(d.getDate()-1)}return n}
+function jourUI(){const k=jCle(new Date());$('jour').innerHTML=`<div class="h"><b>Aujourd'hui</b><button data-j="voir">Mes jours</button></div><div class="ms">${jBoutons(k)}</div>`;if($('jours').open)joursUI()}
+function joursUI(){
+  const j=jours(),y=jVu.getFullYear(),m=jVu.getMonth(),auj=jCle(new Date()),n=new Date(y,m+1,0).getDate(),vide=(new Date(y,m,1).getDay()+6)%7;let a=0,b=0,h='LMMJVSD'.split('').map(c=>`<span class="soft" aria-hidden="true">${c}</span>`).join('')+'<span></span>'.repeat(vide);
+  for(let d=1;d<=n;d++){const k=jCle(new Date(y,m,d)),v=j[k]||0;if(v&1)a++;if(v&2)b++;h+=`<button data-d="${k}" ${k>auj?'disabled':''} aria-pressed="${k===jJour}" aria-label="${d}${v&1?', matin fait':''}${v&2?', soir fait':''}">${d}<span class="d"><i class="${v&1?'m':''}"></i><i class="${v&2?'s':'s0'}"></i></span></button>`}
+  $('jNom').textContent=new Date(y,m,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});$('jGrille').innerHTML=h;$('jAp').disabled=auj.slice(0,7)<=jCle(new Date(y,m,1)).slice(0,7);
+  $('jSel').textContent=new Date(jJour+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});$('jMS').innerHTML=jBoutons(jJour);
+  const s=jSerie();$('jBilan').textContent=`Ce mois : matin ${a} jour${a>1?'s':''}, soir ${b} jour${b>1?'s':''}.`+(s>1?` Matin et soir faits ${s} jours de suite.`:'')}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-j]');if(!b)return;const k=b.dataset.j;if(k==='voir'){jVu=new Date();jJour=jCle(jVu);joursUI();open($('jours'));return}
+  const bit=+b.dataset.b,on=b.getAttribute('aria-pressed')!=='true';b.disabled=true;try{await jEcrit(j=>{j[k]=on?(j[k]||0)|bit:(j[k]||0)&~bit;return j})}catch(err){toast(why(err))}jourUI()});
+$('jGrille').onclick=e=>{const b=e.target.closest('[data-d]');if(b){jJour=b.dataset.d;joursUI()}};
+const jMois=d=>{jVu=new Date(jVu.getFullYear(),jVu.getMonth()+d,1);joursUI()};$('jAv').onclick=()=>jMois(-1);$('jAp').onclick=()=>jMois(1);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&itemsReady&&!locked())jourUI()});
 async function putPhoto(blob){
   if(!lockDoc?.enc)return{id:(await assets.upload(blob)).id,pe:false};
   if(!dek)throw{code:'locked'};
@@ -614,7 +699,7 @@ async function getPhoto(x){
 }
 async function mount(el){const im=el.querySelector('img[data-pe],img[data-local]');if(!im)return;const id=im.dataset.pe||im.dataset.local,pe=!!im.dataset.pe;
   try{if(!urls.has(id))urls.set(id,URL.createObjectURL(await getPhoto({photo:id,pe})));im.src=urls.get(id)}catch{im.closest('.photo').outerHTML='<p class="soft">La photo ne se charge pas.</p>'}}
-function shut(){unlocked=false;if(lockDoc?.enc){dek=null;seen.clear();for(const u of urls.values())URL.revokeObjectURL(u);urls.clear();turn++;items=[];for(const d of['check','big','reader','group','picker'])if($(d).open)$(d).close();ckL=[];sensP=[];$('ckBody').innerHTML='';$('bT').textContent=$('bAr').textContent=$('bMore').innerHTML=$('pList').innerHTML=$('gT').textContent=$('gList').innerHTML=$('gPhoto').innerHTML=$('gPhoto').dataset.h='';$('rAr').textContent=$('rRest').innerHTML=$('list').innerHTML='';$('rPhoto').innerHTML=$('rPhoto').dataset.h=''}gate()}
+function shut(){unlocked=false;if(lockDoc?.enc){dek=null;seen.clear();for(const u of urls.values())URL.revokeObjectURL(u);urls.clear();turn++;items=[];for(const d of['jours','check','big','reader','group','picker'])if($(d).open)$(d).close();$('jour').innerHTML=$('jGrille').innerHTML=$('jBilan').textContent=$('jMS').innerHTML='';ckL=[];sensP=[];$('ckBody').innerHTML='';$('bT').textContent=$('bAr').textContent=$('bMore').innerHTML=$('pList').innerHTML=$('gT').textContent=$('gList').innerHTML=$('gPhoto').innerHTML=$('gPhoto').dataset.h='';$('rAr').textContent=$('rRest').innerHTML=$('list').innerHTML='';$('rPhoto').innerHTML=$('rPhoto').dataset.h=''}gate()}
 /* Chiffre ce qui est encore en clair. Peut être repris si on est interrompu : rien n'est effacé avant d'être réécrit et relu. */
 async function finish(say=()=>{}){
   if(busy||!lockDoc?.enc||!dek)return 0;busy=true;const moved=new Map();let left=0;
@@ -701,10 +786,11 @@ $('bFile').onchange=async()=>{const f=$('bFile').files[0];$('bFile').value='';if
     try{o=JSON.parse(new TextDecoder().decode(await sub.decrypt({name:'AES-GCM',iv:un64(o.iv)},await aes($('bPass').value,un64(o.salt)),un64(o.data))))}catch{return sm('Mot de passe faux, ou fichier abîmé.')}}
   await remettre(o)};
 async function remettre(o,doux){
-  const have=new Set(items.map(x=>x.id)),add=(Array.isArray(o.items)?o.items:[]).filter(x=>x&&/^[\w-]{1,100}$/.test(x.id)&&!have.has(x.id));let n=0;const np=new Map(),P=o.photos&&typeof o.photos==='object'?o.photos:{};let lost=0;
+  const have=new Set(items.map(x=>x.id)),add=(Array.isArray(o.items)?o.items:[]).filter(x=>x&&/^[\w-]{1,100}$/.test(x.id)&&x.id!=='suivi'&&!have.has(x.id));let n=0;const np=new Map(),P=o.photos&&typeof o.photos==='object'?o.photos:{};let lost=0;
   try{for(const x of add){const d={ok:!!x.ok,created:+x.created||Date.now(),updated:+x.updated||Date.now(),deleted:+x.deleted||null,photo:okPhoto(x.photo)?x.photo:null,pe:!!x.pe,from:['voix','livre'].includes(x.from)?x.from:'photo',lib:typeof x.lib==='string'?x.lib.slice(0,60):null,page:typeof x.page==='string'?x.page.slice(0,100):null,n:Number.isFinite(x.n)?x.n:null,pageTitle:typeof x.pageTitle==='string'?x.pageTitle:'',solo:!!x.solo,sens:typeof x.sens==='string'?x.sens:'',fav:!!x.fav,reads:Number.isFinite(x.reads)?Math.max(0,Math.round(x.reads)):0,readAt:Number.isFinite(x.readAt)?x.readAt:null,doubts:(Array.isArray(x.doubts)?x.doubts:[]).map(String)};for(const k in FIELDS)d[k]=String(x[k]??'');
       if(d.photo&&typeof P[d.photo]==='string'){$('sMsg').textContent=`Restauration ${n+1} sur ${add.length}…`;try{if(!np.has(d.photo))np.set(d.photo,await putPhoto(new Blob([un64(P[d.photo])],{type:'image/jpeg'})));const k=np.get(d.photo);d.photo=k.id;d.pe=k.pe}catch{lost++}}
       await put(x.id,d,true);n++}
+    if(Array.isArray(o.items))await fusionne(o.items.find(x=>x?.id==='suivi')?.j);
     if(doux)return n;$('bPass').value='';sm(n?`${n} invocation(s) remise(s) au coffre.`+(lost?` ${lost} photo(s) non remise(s).`:''):'Rien ne manquait dans le coffre.')}catch(e){if(doux)throw e;sm(`${n} sur ${add.length} remises. `+why(e))}}
 document.addEventListener('error',e=>{if(e.target.matches?.('.photo img'))e.target.closest('.photo').outerHTML='<p class="soft">La photo ne se charge pas.</p>'},true);
 
@@ -733,7 +819,8 @@ const ghKeep=async p=>{gh={...gh,...p,k:lockDoc?.enc&&dek?await seal(dek,utf.enc
 function ghUI(){$('ghOff').hidden=!!gh;$('ghOn').hidden=!gh;if(gh)$('ghName').textContent=gh.repo}
 /* Le texte lisible directement sur GitHub. */
 const nl=t=>String(t).replace(/[<>&]/g,c=>'&#'+c.charCodeAt(0)+';').replace(/([\\`*_[\]#|])/g,'\\$1').replace(/\n/g,'  \n');
-function lisible(){const L=live().sort((a,b)=>(b.created||0)-(a.created||0));return'# Mes invocations\n\n'+blocks(L).map(G=>{const P=[...new Set(G.filter(x=>okPhoto(x.photo)&&!x.pe).map(x=>x.photo))];return'## '+nl(G.length>1?gName(G):name(G[0]))+'\n\n'+G.map((x,i)=>(G.length>1?`### ${i+1}. ${nl(x.title)}\n\n`:'')+(x.ok?'':'**À relire**\n\n')+(x.ar?`<div dir="rtl" lang="ar">\n\n${nl(x.ar)}\n\n</div>\n\n`:'')+[x.ph,x.fr,x.src&&'Source : '+x.src,x.note&&'Note : '+x.note].filter(Boolean).map(nl).join('\n\n')).join('\n\n')+P.map(p=>`\n\n![Photo du cahier](photos/${p}.jpg)`).join('')}).join('\n\n')+'\n'}
+function lisible(){const L=live().sort((a,b)=>(b.created||0)-(a.created||0));return'# Mes invocations\n\n'+blocks(L).map(G=>{const P=[...new Set(G.filter(x=>okPhoto(x.photo)&&!x.pe).map(x=>x.photo))];return'## '+nl(G.length>1?gName(G):name(G[0]))+'\n\n'+G.map((x,i)=>(G.length>1?`### ${i+1}. ${nl(x.title)}\n\n`:'')+(x.ok?'':'**À relire**\n\n')+(x.ar?`<div dir="rtl" lang="ar">\n\n${nl(x.ar)}\n\n</div>\n\n`:'')+[x.ph,x.fr,x.src&&'Source : '+x.src,x.note&&'Note : '+x.note].filter(Boolean).map(nl).join('\n\n')).join('\n\n')+P.map(p=>`\n\n![Photo du cahier](photos/${p}.jpg)`).join('')}).join('\n\n')+'\n'+mesJours()}
+const mesJours=()=>{const L=Object.entries(jours()).filter(x=>x[1]).sort().reverse();return L.length?'\n## Mes jours\n\n'+L.map(([k,v])=>`- ${date(k+'T12:00')} : ${[v&1&&'matin',v&2&&'soir'].filter(Boolean).join(' et ')}`).join('\n')+'\n':''};
 /* Ouvre la copie distante. Renvoie ses invocations, et la clé si elle est chiffrée. */
 async function ouvrir(o,pass){
   if(o?.app!=='coffre-invocations')throw ghErr('format');
@@ -771,9 +858,9 @@ async function ghOnce(pass){
   const info=await api(R);if(info.private!==true)throw ghErr('public');
   const br=encodeURIComponent(info.default_branch||'main'),ref=await api(`${R}/git/ref/heads/${br}`),com=await api(`${R}/git/commits/${ref.object.sha}`);
   const all=await api(`${R}/git/trees/${com.tree.sha}?recursive=1`);if(all.truncated)throw ghErr('format');const tree=all.tree,old=tree.find(x=>x.path===IDX);
-  if(old&&(old.sha!==gh.sha||!items.length)){
+  if(old&&(old.sha!==gh.sha||!items.some(x=>x.id!=='suivi'))){
     let o;try{o=JSON.parse(new TextDecoder().decode(await api(`${R}/git/blobs/${old.sha}`,{raw:true,headers:{Accept:'application/vnd.github.raw+json'}})))}catch(e){throw e?.gh?e:ghErr('format')}
-    const far=await ouvrir(o,pass),have=new Set(items.map(x=>x.id)),manque=far.items.filter(x=>x?.id&&!have.has(x.id));
+    const far=await ouvrir(o,pass),have=new Set(items.map(x=>x.id)),manque=far.items.filter(x=>x?.id&&x.id!=='suivi'&&!have.has(x.id));await fusionne(far.items.find(x=>x?.id==='suivi')?.j);
     if(manque.length){ghSay(`Reprise de ${manque.length} invocation(s) depuis GitHub…`);await reprendre(R,tree,manque,far.key)}
     if(manque.some(x=>!items.some(i=>i.id===x.id)))throw ghErr('format');
   }
